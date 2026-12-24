@@ -24,39 +24,55 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
       - name: Install Android platform and native build tools
         run: |
-          yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "cmake;3.22.1" "ndk;27.2.12479018"
+          sdkmanager --licenses
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "cmake;3.22.1" "ndk;27.2.12479018"
 
       - name: Extract Android project
         run: |
+          test -f WerezAI_Complete_Project.zip
           mkdir -p source
           unzip -q WerezAI_Complete_Project.zip -d source
-          echo "Project build files:"
-          find source -type f \( -name 'settings.gradle' -o -name 'settings.gradle.kts' \) -print
-
-      - name: Build debug APK
-        run: |
-          ROOT="$(find source -type f \( -name 'settings.gradle' -o -name 'settings.gradle.kts' \) -print -quit | xargs -r dirname)"
+          echo "Archive contents:"
+          find source -maxdepth 4 -type f | head -200
+          ROOT="$(find source -type f \\( -name 'settings.gradle' -o -name 'settings.gradle.kts' \\) -print -quit | xargs -r dirname)"
           if [ -z "$ROOT" ]; then
             echo "Could not locate settings.gradle or settings.gradle.kts in the archive."
             exit 1
           fi
-          cd "$ROOT"
+          echo "PROJECT_ROOT=$ROOT" >> "$GITHUB_ENV"
+
+      - name: Build debug APK
+        run: |
+          cd "$PROJECT_ROOT"
           if [ -f ./gradlew ]; then
             chmod +x ./gradlew
-            ./gradlew --no-daemon assembleDebug
+            ./gradlew --no-daemon --stacktrace assembleDebug
           else
             wget -q https://services.gradle.org/distributions/gradle-8.14.3-bin.zip -O /tmp/gradle.zip
             unzip -q /tmp/gradle.zip -d /tmp
-            /tmp/gradle-8.14.3/bin/gradle --no-daemon assembleDebug
+            /tmp/gradle-8.14.3/bin/gradle --no-daemon --stacktrace assembleDebug
           fi
 
+      - name: Collect APK
+        if: success()
+        run: |
+          mkdir -p output
+          find source -type f -path '*/build/outputs/apk/debug/*.apk' -exec cp {} output/ \\;
+          ls -lh output
+          test -n "$(find output -maxdepth 1 -name '*.apk' -print -quit)"
+
       - name: Upload APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: WerezAI-debug-APK
-          path: source/**/build/outputs/apk/debug/*.apk
+          path: output/*.apk
           if-no-files-found: error
           retention-days: 14
