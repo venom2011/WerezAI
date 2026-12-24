@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/build-apk.yml'
       - 'WerezAI_Complete_Project.zip'
+      - 'patch_werez.py'
   workflow_dispatch:
 
 permissions:
@@ -47,6 +48,9 @@ jobs:
             exit 1
           fi
           echo "PROJECT_ROOT=$ROOT" >> "$GITHUB_ENV"
+
+      - name: Apply Werez AI fixes
+        run: python3 patch_werez.py "$PROJECT_ROOT"
 
       - name: Build debug APK
         run: |
