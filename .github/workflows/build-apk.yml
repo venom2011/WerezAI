@@ -41,7 +41,7 @@ jobs:
           unzip -q WerezAI_Complete_Project.zip -d source
           echo "Archive contents:"
           find source -maxdepth 4 -type f | head -200
-          ROOT="$(find source -type f \\( -name 'settings.gradle' -o -name 'settings.gradle.kts' \\) -print -quit | xargs -r dirname)"
+          ROOT="$(find source -type f \( -name 'settings.gradle' -o -name 'settings.gradle.kts' \) -print -quit | xargs -r dirname)"
           if [ -z "$ROOT" ]; then
             echo "Could not locate settings.gradle or settings.gradle.kts in the archive."
             exit 1
@@ -64,7 +64,7 @@ jobs:
         if: success()
         run: |
           mkdir -p output
-          find source -type f -path '*/build/outputs/apk/debug/*.apk' -exec cp {} output/ \\;
+          find source -type f -path '*/build/outputs/apk/debug/*.apk' -exec cp {} output/ \;
           ls -lh output
           test -n "$(find output -maxdepth 1 -name '*.apk' -print -quit)"
 
