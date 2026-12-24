@@ -332,7 +332,7 @@ text = manifest.read_text(encoding="utf-8")
 if "android.permission.INTERNET" not in text:
     text = text.replace(
         '<manifest xmlns:android="http://schemas.android.com/apk/res/android">',
-        '<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n    <uses-permission android:name="android.permission.INTERNET" />'
+        '<manifest xmlns:android="http://schemas.android.com/apk/res/android">' + chr(10) + '    <uses-permission android:name="android.permission.INTERNET" />'
     )
 manifest.write_text(text, encoding="utf-8")
 print("Patched app sources in", root)
